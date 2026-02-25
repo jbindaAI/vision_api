@@ -8,3 +8,5 @@ opentelemetry-sdk>=1.22
 opentelemetry-instrumentation-fastapi>=0.42b0
 opentelemetry-exporter-otlp-proto-http>=1.22
 Pillow>=10.0
+torch>=2.0
+transformers>=4.30

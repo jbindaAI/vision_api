@@ -1,11 +1,15 @@
-"""Image preprocessing for classification."""
+"""Image preprocessing for classification (ResNet50)."""
 
+from io import BytesIO
 from typing import Any
 
-# Stub: when using real models (e.g. torchvision), resize/normalize here
-# For stub we just validate that we have image bytes
+from PIL import Image
+from torchvision.models import ResNet50_Weights
 
 
 def preprocess(image_bytes: bytes, content_type: str) -> Any:
-    """Prepare image for model input. Returns opaque input for model.predict."""
-    return {"bytes": image_bytes, "content_type": content_type}
+    """Prepare image for ResNet50: decode, resize 256, center crop 224, normalize."""
+    image = Image.open(BytesIO(image_bytes)).convert("RGB")
+    transforms = ResNet50_Weights.IMAGENET1K_V1.transforms()
+    tensor = transforms(image).unsqueeze(0)  # batch dim 1
+    return {"tensor": tensor}

@@ -1,7 +1,12 @@
-"""Image preprocessing for detection (stub)."""
+"""Image preprocessing for detection (YOLO)."""
 
+from io import BytesIO
 from typing import Any
+
+from PIL import Image
 
 
 def preprocess(image_bytes: bytes, content_type: str) -> Any:
-    return {"bytes": image_bytes, "content_type": content_type}
+    """Decode image to PIL. YOLO handles its own preprocessing internally."""
+    image = Image.open(BytesIO(image_bytes)).convert("RGB")
+    return {"image": image}
