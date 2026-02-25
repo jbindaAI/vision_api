@@ -1,0 +1,1 @@
+"""Classification inference app package."""

@@ -1,0 +1,74 @@
+# Local dev stack: simulates K8s DNS (service names).
+# Build from repo root: docker compose up --build
+services:
+  classification-service:
+    build:
+      context: .
+      dockerfile: inference/classification/Dockerfile
+    environment:
+      SERVICE_NAME: classification-service
+      MODEL_VERSION: v1.0.0
+    ports:
+      - "8001:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  detection-service:
+    build:
+      context: .
+      dockerfile: inference/detection/Dockerfile
+    environment:
+      SERVICE_NAME: detection-service
+      MODEL_VERSION: v1.0.0
+    ports:
+      - "8002:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  segmentation-service:
+    build:
+      context: .
+      dockerfile: inference/segmentation/Dockerfile
+    environment:
+      SERVICE_NAME: segmentation-service
+      MODEL_VERSION: v1.0.0
+    ports:
+      - "8003:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  orchestrator:
+    build:
+      context: .
+      dockerfile: orchestrator/Dockerfile
+    environment:
+      SERVICE_NAME: ml-orchestrator
+      CLASSIFICATION_SERVICE_URL: http://classification-service:8000
+      DETECTION_SERVICE_URL: http://detection-service:8000
+      SEGMENTATION_SERVICE_URL: http://segmentation-service:8000
+      INFERENCE_TIMEOUT: "8"
+      MAX_UPLOAD_BYTES: "10485760"
+      # OTEL_EXPORTER_OTLP_ENDPOINT: "to-do"
+    ports:
+      - "8000:8000"
+    depends_on:
+      classification-service:
+        condition: service_healthy
+      detection-service:
+        condition: service_healthy
+      segmentation-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
