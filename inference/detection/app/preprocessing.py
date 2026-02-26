@@ -6,7 +6,7 @@ from io import BytesIO
 from PIL import Image
 
 
-def preprocess(image_bytes: bytes) -> Dict[str, Image]:
+def preprocess(image_bytes: bytes) -> Dict[str, Image.Image]:
     """Decode image bytes to a PIL Image for object detection.
 
     Args:
