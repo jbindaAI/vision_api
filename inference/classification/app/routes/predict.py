@@ -36,15 +36,17 @@ async def predict_endpoint(
         HTTPException: 400 on invalid content type, 500 on internal error.
     """
     path = "/predict"
-    start = time.perf_counter()
+    
+    ct = file.content_type or ""
+    if ct not in ALLOWED_CONTENT_TYPES:
+        ERROR_COUNT.labels(method="POST", path=path, error_type="INVALID_CONTENT_TYPE").inc()
+        raise HTTPException(400, detail="Invalid content type")
+    
     try:
-        ct = file.content_type or ""
-        if ct not in ALLOWED_CONTENT_TYPES:
-            ERROR_COUNT.labels(method="POST", path=path, error_type="INVALID_CONTENT_TYPE").inc()
-            raise HTTPException(400, detail="Invalid content type")
+        start = time.perf_counter() # Time start for whole pipeline: pre-processing, inference and postprocessing.
         content = await file.read()
-        preprocessed = preprocess(content, ct)
-        inf_start = time.perf_counter()
+        preprocessed = preprocess(content)
+        inf_start = time.perf_counter() # Time start for inference only.
         raw = predict(preprocessed)
         INFERENCE_TIME_SECONDS.observe(time.perf_counter() - inf_start)
         response = to_response(raw)
@@ -52,8 +54,6 @@ async def predict_endpoint(
         REQUEST_LATENCY_SECONDS.labels(method="POST", path=path).observe(elapsed)
         REQUEST_COUNT.labels(method="POST", path=path, status="200").inc()
         return response
-    except HTTPException:
-        raise
     except Exception:
         elapsed = time.perf_counter() - start
         REQUEST_LATENCY_SECONDS.labels(method="POST", path=path).observe(elapsed)
