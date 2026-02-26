@@ -1,49 +1,57 @@
-"""Segmentation model with SegFormer (Hugging Face)."""
+"""Segmentation model with Mask2Former (Hugging Face)."""
 
 import base64
 import io
-from typing import Any
+from typing import Any, Dict
 
+import numpy as np
 import torch
 from PIL import Image
-from transformers import SegformerForSemanticSegmentation, SegformerImageProcessor
+from transformers import AutoImageProcessor, Mask2FormerForUniversalSegmentation
 
 from app.config import MODEL_ID, MODEL_VERSION
 
-_processor: Any = None
-_model: Any = None
-_device: torch.device
+_MODEL: Any = None
+_PROCESSOR: Any = None
+_DEVICE: torch.device
 
 
 def load_model() -> None:
-    """Load SegFormer processor and model once at startup."""
-    global _processor, _model, _device
-    _device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    _processor = SegformerImageProcessor.from_pretrained(MODEL_ID)
-    _model = SegformerForSemanticSegmentation.from_pretrained(MODEL_ID)
-    _model = _model.to(_device).eval()
+    """Load the Mask2Former model and processor, set to eval mode on proper device."""
+    global _MODEL, _PROCESSOR, _DEVICE
+    _DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    _PROCESSOR = AutoImageProcessor.from_pretrained(MODEL_ID)
+    _MODEL = Mask2FormerForUniversalSegmentation.from_pretrained(MODEL_ID)
+    _MODEL = _MODEL.to(_DEVICE).eval()
 
 
-def get_model():
-    return _model
+def get_model() -> Mask2FormerForUniversalSegmentation:
+    """Get the global Mask2Former model instance."""
+    return _MODEL
 
 
-def predict(preprocessed: Any) -> dict[str, Any]:
-    """Run SegFormer inference. Returns dict with base64 mask, model_version."""
-    inputs = preprocessed["inputs"]
-    orig_size = preprocessed.get("orig_size")  # (H, W)
+def predict(preprocessed: Dict[str, Any]) -> Dict[str, Any]:
+    """Run Mask2Former panoptic segmentation inference.
 
-    pixel_values = inputs["pixel_values"].to(_device)
+    Preprocessed must contain "image" (PIL Image) and "orig_size" (H, W).
+    Uses the processor loaded in this module for encoding and post-processing.
+    """
+    image = preprocessed["image"]
+    orig_size = preprocessed["orig_size"]  # (H, W)
+
+    inputs = _PROCESSOR(images=image, return_tensors="pt")
+    inputs_device = {k: v.to(_DEVICE) for k, v in inputs.items()}
     with torch.no_grad():
-        outputs = _model(pixel_values=pixel_values)
+        outputs = _MODEL(**inputs_device)
 
-    # logits: [1, num_labels, h, w]
-    logits = outputs.logits
-    mask = logits.argmax(dim=1).squeeze(0).cpu().byte().numpy()  # HxW uint8
-    pil_mask = Image.fromarray(mask, mode="L")
+    result = _PROCESSOR.post_process_panoptic_segmentation(
+        outputs, target_sizes=[orig_size]
+    )[0]
+    panoptic_map = result["segmentation"]  # (H, W) integer segment IDs
 
-    if orig_size is not None:
-        pil_mask = pil_mask.resize((orig_size[1], orig_size[0]), Image.NEAREST)
+    map_np = panoptic_map.cpu().numpy()
+    map_i32 = map_np.astype(np.int32)
+    pil_mask = Image.fromarray(map_i32, mode="I")
 
     buf = io.BytesIO()
     pil_mask.save(buf, format="PNG")

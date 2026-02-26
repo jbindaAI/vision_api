@@ -31,7 +31,7 @@ async def root() -> dict[str, str]:
     """Return short service description."""
     return {
         "service": SERVICE_NAME,
-        "description": "Semantic segmentation inference API",
+        "description": "Panoptic segmentation inference API",
     }
 
 
