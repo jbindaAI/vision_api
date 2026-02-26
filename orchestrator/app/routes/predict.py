@@ -1,14 +1,28 @@
 """Prediction endpoints: forward requests to inference services."""
 
 import logging
+import time
 import uuid
-import httpx
 from typing import Any
+
+import httpx
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
-from app.config import ALLOWED_CONTENT_TYPES, MAX_UPLOAD_BYTES
-from app.services.inference_client import call_inference
-from common.metrics import ERROR_COUNT
+from app.config import (
+    ALLOWED_CONTENT_TYPES,
+    CLASSIFICATION_SERVICE_URL,
+    DETECTION_SERVICE_URL,
+    INFERENCE_TIMEOUT,
+    MAX_UPLOAD_BYTES,
+    SEGMENTATION_SERVICE_URL,
+)
+from common.metrics import ERROR_COUNT, REQUEST_COUNT, REQUEST_LATENCY_SECONDS
+
+SERVICE_URLS = {
+    "classification": CLASSIFICATION_SERVICE_URL.rstrip("/"),
+    "segmentation": SEGMENTATION_SERVICE_URL.rstrip("/"),
+    "detection": DETECTION_SERVICE_URL.rstrip("/"),
+}
 
 logger = logging.getLogger(__name__)
 
@@ -85,21 +99,42 @@ async def _forward_predict(
         HTTPException: 504 on timeout, 500 on internal error.
     """
     path = f"/predict/{task}"
+    method = "POST"
+    start = time.perf_counter()
     try:
         filename, content, content_type = await _validate_request(file, request_id)
         files = {"file": (filename, content, content_type)}
-        return await call_inference(task, files)
+        base = SERVICE_URLS.get(task)
+        if not base:
+            raise ValueError(f"Unknown task: {task}")
+        async with httpx.AsyncClient(timeout=INFERENCE_TIMEOUT) as client:
+            response = await client.post(f"{base}/predict", files=files)
+            response.raise_for_status()
+            result = response.json()
+        elapsed = time.perf_counter() - start
+        REQUEST_LATENCY_SECONDS.labels(method=method, path=path).observe(elapsed)
+        REQUEST_COUNT.labels(method=method, path=path, status="200").inc()
+        return result
     except HTTPException as e:
-        ERROR_COUNT.labels(method="POST", path=path, error_type=_error_code(e.detail)).inc()
+        elapsed = time.perf_counter() - start
+        REQUEST_LATENCY_SECONDS.labels(method=method, path=path).observe(elapsed)
+        REQUEST_COUNT.labels(method=method, path=path, status=str(e.status_code)).inc()
+        ERROR_COUNT.labels(method=method, path=path, error_type=_error_code(e.detail)).inc()
         raise
     except httpx.TimeoutException:
-        ERROR_COUNT.labels(method="POST", path=path, error_type="MODEL_TIMEOUT").inc()
+        elapsed = time.perf_counter() - start
+        REQUEST_LATENCY_SECONDS.labels(method=method, path=path).observe(elapsed)
+        REQUEST_COUNT.labels(method=method, path=path, status="504").inc()
+        ERROR_COUNT.labels(method=method, path=path, error_type="MODEL_TIMEOUT").inc()
         raise HTTPException(
             status_code=504,
             detail={"error": {"code": "MODEL_TIMEOUT", "message": f"{task.capitalize()} service timeout", "request_id": request_id}},
         )
     except Exception:
-        ERROR_COUNT.labels(method="POST", path=path, error_type="INTERNAL_ERROR").inc()
+        elapsed = time.perf_counter() - start
+        REQUEST_LATENCY_SECONDS.labels(method=method, path=path).observe(elapsed)
+        REQUEST_COUNT.labels(method=method, path=path, status="500").inc()
+        ERROR_COUNT.labels(method=method, path=path, error_type="INTERNAL_ERROR").inc()
         logger.exception("%s inference failed", task.capitalize())
         raise HTTPException(
             status_code=500,

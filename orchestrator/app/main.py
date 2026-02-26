@@ -1,7 +1,6 @@
 """ML Orchestrator: FastAPI app, lifespan, middleware."""
 
 import logging
-import time
 import uuid
 
 from contextlib import asynccontextmanager
@@ -12,7 +11,6 @@ from prometheus_client import make_asgi_app
 from app.config import SERVICE_NAME
 from app.routes import health, predict
 from common.structured_logging import configure_logging
-from common.metrics import REQUEST_COUNT, REQUEST_LATENCY_SECONDS
 from common.tracing import instrument_fastapi, setup_tracing
 
 
@@ -40,18 +38,11 @@ app.mount("/metrics", metrics_app)
 
 
 @app.middleware("http")
-async def request_id_and_metrics(request: Request, call_next):
-    """Set request ID, record latency/request metrics, and pass X-Request-ID in response."""
+async def request_id_middleware(request: Request, call_next):
+    """Set request ID and pass X-Request-ID in response."""
     request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
     request.state.request_id = request_id
-    start = time.perf_counter()
     response = await call_next(request)
-    elapsed = time.perf_counter() - start
-    path = request.url.path
-    method = request.method
-    status = response.status_code
-    REQUEST_LATENCY_SECONDS.labels(method=method, path=path).observe(elapsed)
-    REQUEST_COUNT.labels(method=method, path=path, status=str(status)).inc()
     response.headers["X-Request-ID"] = request_id
     return response
 
