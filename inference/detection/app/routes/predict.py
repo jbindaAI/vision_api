@@ -45,7 +45,7 @@ async def predict_endpoint(
     try:
         start = time.perf_counter()
         content = await file.read()
-        preprocessed = preprocess(content, ct)
+        preprocessed = preprocess(content)
         inf_start = time.perf_counter()
         raw = predict(preprocessed)
         INFERENCE_TIME_SECONDS.observe(time.perf_counter() - inf_start)
