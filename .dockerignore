@@ -1,0 +1,81 @@
+# Virtual environments (huge - avoid copying into build context)
+.venv
+venv
+env
+ENV
+
+# Git
+.git
+.gitignore
+
+# Python bytecode and caches
+__pycache__
+*.py[cod]
+*$py.class
+.pytest_cache
+.mypy_cache
+.coverage
+htmlcov
+.tox
+.nox
+
+# IDE and editor
+.idea
+.vscode
+.cursor
+
+# Build and packaging
+*.egg-info
+.eggs
+dist
+build
+
+# Documentation and config not needed in images
+README.md
+*.md
+docker-compose.yml
+
+# Monitoring config (mounted at runtime, not copied into app images)
+prometheus
+grafana
+
+# Scripts (not part of app images)
+scripts
+
+# Data and model artifacts (large, not needed for build)
+wandb
+*.pt
+*.pth
+*.ckpt
+*.pkl
+*.csv
+*.nii.gz
+*.tar.gz
+
+# Environment files (secrets, local config)
+.env
+.env.*
+env.bak
+venv.bak
+
+# Tests (not needed in runtime images)
+**/tests/
+
+# Notebooks and checkpoints
+*.ipynb
+.ipynb_checkpoints
+
+# Logs
+*.log
+
+# Kubernetes (manifests not used in images)
+k8s/
+
+# Build meta (not needed in image)
+Dockerfile
+docker-compose*.yml
+.dockerignore
+
+# Additional Python artifacts
+*.so
+*.sage.py

@@ -7,5 +7,5 @@ router = APIRouter(tags=["health"])
 
 @router.get("/health")
 async def health() -> dict[str, str]:
-    """Liveness and readiness probe for Kubernetes."""
+    """Container health probe."""
     return {"status": "ok"}

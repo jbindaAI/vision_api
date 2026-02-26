@@ -10,7 +10,7 @@ import os
 # Name of the Orchestrator service
 SERVICE_NAME = os.environ.get("SERVICE_NAME", "ml-orchestrator")
 
-# Inference service base URLs (K8s DNS or override via env)
+# Inference service base URLs (Docker Compose DNS or override via env)
 CLASSIFICATION_SERVICE_URL = os.environ.get(
     "CLASSIFICATION_SERVICE_URL", "http://classification-service:8000"
 )

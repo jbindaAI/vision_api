@@ -1,0 +1,23 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+  - job_name: "orchestrator"
+    static_configs:
+      - targets: ["orchestrator:8000"]
+    metrics_path: /metrics
+  - job_name: "classification-service"
+    static_configs:
+      - targets: ["classification-service:8000"]
+    metrics_path: /metrics
+  - job_name: "detection-service"
+    static_configs:
+      - targets: ["detection-service:8000"]
+    metrics_path: /metrics
+  - job_name: "segmentation-service"
+    static_configs:
+      - targets: ["segmentation-service:8000"]
+    metrics_path: /metrics
