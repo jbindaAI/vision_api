@@ -20,7 +20,7 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 COPY common /app/common
 COPY orchestrator/app /app/orchestrator/app
 COPY orchestrator/requirements.txt /app/orchestrator/
-ENV PYTHONPATH=/app/orchestrator:/app/common
+ENV PYTHONPATH=/app/orchestrator:/app
 
 USER appuser
 WORKDIR /app/orchestrator

@@ -15,7 +15,7 @@ COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/pytho
 COPY --from=builder /usr/local/bin /usr/local/bin
 COPY common /app/common
 COPY inference/classification/app /app/inference/classification/app
-ENV PYTHONPATH=/app/inference/classification:/app/common
+ENV PYTHONPATH=/app/inference/classification:/app
 USER appuser
 WORKDIR /app/inference/classification
 EXPOSE 8000

@@ -15,7 +15,7 @@ COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/pytho
 COPY --from=builder /usr/local/bin /usr/local/bin
 COPY common /app/common
 COPY inference/segmentation/app /app/inference/segmentation/app
-ENV PYTHONPATH=/app/inference/segmentation:/app/common
+ENV PYTHONPATH=/app/inference/segmentation:/app
 USER appuser
 WORKDIR /app/inference/segmentation
 EXPOSE 8000

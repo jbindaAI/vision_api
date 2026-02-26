@@ -8,14 +8,17 @@ RUN pip install --no-cache-dir -r inference/detection/requirements.txt
 FROM python:3.11-slim
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1
-RUN apt-get update && apt-get install -y --no-install-recommends curl libgl1 \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    libgl1 \
+    libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 RUN useradd --create-home --shell /bin/bash appuser
 COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
 COPY --from=builder /usr/local/bin /usr/local/bin
 COPY common /app/common
 COPY inference/detection/app /app/inference/detection/app
-ENV PYTHONPATH=/app/inference/detection:/app/common
+ENV PYTHONPATH=/app/inference/detection:/app
 USER appuser
 WORKDIR /app/inference/detection
 EXPOSE 8000
