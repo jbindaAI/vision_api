@@ -2,43 +2,61 @@
 
 from typing import Any
 
+import torch
 from ultralytics import YOLO
 
 from app.config import CONF_THRESH, MODEL_PATH, MODEL_VERSION
 
-# COCO 80 classes
-COCO_CLASSES = [
-    "person", "bicycle", "car", "motorbike", "aeroplane", "bus", "train",
-    "truck", "boat", "traffic light", "fire hydrant", "stop sign", "parking meter",
-    "bench", "bird", "cat", "dog", "horse", "sheep", "cow", "elephant", "bear",
-    "zebra", "giraffe", "backpack", "umbrella", "handbag", "tie", "suitcase",
-    "frisbee", "skis", "snowboard", "sports ball", "kite", "baseball bat",
-    "baseball glove", "skateboard", "surfboard", "tennis racket", "bottle",
-    "wine glass", "cup", "fork", "knife", "spoon", "bowl", "banana", "apple",
-    "sandwich", "orange", "broccoli", "carrot", "hot dog", "pizza", "donut",
-    "cake", "chair", "sofa", "pottedplant", "bed", "diningtable", "toilet",
-    "tvmonitor", "laptop", "mouse", "remote", "keyboard", "cell phone",
-    "microwave", "oven", "toaster", "sink", "refrigerator", "book", "clock",
-    "vase", "scissors", "teddy bear", "hair drier", "toothbrush",
-]
 
-_model: Any = None
+_MODEL: Any = None
+_DEVICE: torch.device
 
 
 def load_model() -> None:
-    """Load YOLO model once at startup."""
-    global _model
-    _model = YOLO(MODEL_PATH)
+    """Loads the YOLO model into memory for inference.
+
+    This function initializes the YOLO detection model specified by the
+    MODEL_PATH, selects the appropriate device (GPU if available, otherwise CPU),
+    and stores the model and device reference globally for later inference use.
+    Intended to be called once at application startup.
+
+    Returns:
+        None
+    """
+    global _MODEL, _WEIGHTS, _DEVICE
+    _DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    _MODEL = YOLO(MODEL_PATH)
 
 
-def get_model():
-    return _model
+def get_model() -> YOLO:
+    """Get the loaded YOLO detection model instance.
+
+    Returns:
+        YOLO: The loaded YOLO model instance stored in memory, or None if the model has not been loaded.
+    """
+    return _MODEL
 
 
 def predict(preprocessed: Any) -> dict[str, Any]:
-    """Run YOLO inference. Returns dict with boxes, model_version."""
+    """Run YOLO inference and return detected boxes and model version.
+
+    Args:
+        preprocessed (Any): A dictionary containing the preprocessed input data.
+            Must include the key "image" with image data to be passed to the model.
+
+    Returns:
+        dict[str, Any]: A dictionary with:
+            - "boxes": List[dict], each dict contains keys:
+                - "x1": int, top-left x-coordinate of the bounding box
+                - "y1": int, top-left y-coordinate of the bounding box
+                - "x2": int, bottom-right x-coordinate of the bounding box
+                - "y2": int, bottom-right y-coordinate of the bounding box
+                - "label": str, predicted class label
+                - "confidence": float, confidence score for the detection
+            - "model_version": str, version of the model used for inference
+    """
     image = preprocessed["image"]
-    results = _model(image, conf=CONF_THRESH, verbose=False)
+    results = _MODEL(image, conf=CONF_THRESH, verbose=False, device=_DEVICE)
     boxes_list = []
     if results and len(results) > 0:
         r = results[0]
@@ -47,7 +65,7 @@ def predict(preprocessed: Any) -> dict[str, Any]:
                 xyxy = r.boxes.xyxy[i].cpu().numpy()
                 conf = float(r.boxes.conf[i].cpu().item())
                 cls_id = int(r.boxes.cls[i].cpu().item())
-                label = COCO_CLASSES[cls_id] if 0 <= cls_id < len(COCO_CLASSES) else f"class_{cls_id}"
+                label = r.names[cls_id] if cls_id >= 0 else f"class_{cls_id}"
                 boxes_list.append({
                     "x1": int(xyxy[0]),
                     "y1": int(xyxy[1]),

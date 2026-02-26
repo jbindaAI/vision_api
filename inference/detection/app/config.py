@@ -9,7 +9,7 @@ SERVICE_NAME = os.environ.get("SERVICE_NAME", "detection-service")
 MODEL_VERSION = os.environ.get("MODEL_VERSION", "v1.0.0")
 
 # Path to YOLO model file
-MODEL_PATH = os.environ.get("MODEL_PATH", "yolov8n.pt")
+MODEL_PATH = os.environ.get("MODEL_PATH", "yolo26n.pt")
 
 # Confidence threshold for detections
 CONF_THRESH = float(os.environ.get("CONF_THRESH", "0.25"))
