@@ -44,17 +44,11 @@ MODEL_VERSION_INFO = Info(
 
 # --- Inference-only (register in inference services) ---
 
-def inference_time_histogram() -> Histogram:
-    """Create inference_time histogram for inference services.
-
-    Returns:
-        Histogram for inference duration in seconds.
-    """
-    return Histogram(
-        "inference_time_seconds",
-        "Inference duration in seconds",
-        buckets=(0.01, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0),
-    )
+INFERENCE_TIME_SECONDS = Histogram(
+    "inference_time_seconds",
+    "Inference duration in seconds",
+    buckets=(0.01, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0),
+)
 
 
 def gpu_utilization_gauge() -> Gauge:

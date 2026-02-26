@@ -1,13 +1,10 @@
 """Detection model with Ultralytics YOLO."""
 
-import os
 from typing import Any
 
 from ultralytics import YOLO
 
-MODEL_VERSION = os.environ.get("MODEL_VERSION", "v1.0.0")
-MODEL_PATH = os.environ.get("MODEL_PATH", "yolov8n.pt")
-CONF_THRESH = float(os.environ.get("CONF_THRESH", "0.25"))
+from app.config import CONF_THRESH, MODEL_PATH, MODEL_VERSION
 
 # COCO 80 classes
 COCO_CLASSES = [

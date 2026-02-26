@@ -2,15 +2,13 @@
 
 import base64
 import io
-import os
 from typing import Any
 
 import torch
 from PIL import Image
 from transformers import SegformerForSemanticSegmentation, SegformerImageProcessor
 
-MODEL_VERSION = os.environ.get("MODEL_VERSION", "v1.0.0")
-MODEL_ID = os.environ.get("MODEL_ID", "nvidia/segformer-b0-finetuned-ade-512-512")
+from app.config import MODEL_ID, MODEL_VERSION
 
 _processor: Any = None
 _model: Any = None
