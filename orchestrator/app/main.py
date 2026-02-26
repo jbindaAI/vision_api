@@ -56,6 +56,15 @@ async def request_id_and_metrics(request: Request, call_next):
     return response
 
 
+@app.get("/")
+async def root() -> dict[str, str]:
+    """Return short service description."""
+    return {
+        "service": SERVICE_NAME,
+        "description": "API gateway for classification, detection and segmentation",
+    }
+
+
 app.include_router(health.router)
 app.include_router(predict.router)
 

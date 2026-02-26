@@ -25,5 +25,15 @@ instrument_fastapi(app)
 metrics_app = make_asgi_app()
 app.mount("/metrics", metrics_app)
 
+
+@app.get("/")
+async def root() -> dict[str, str]:
+    """Return short service description."""
+    return {
+        "service": SERVICE_NAME,
+        "description": "Object detection inference API",
+    }
+
+
 app.include_router(health.router)
 app.include_router(predict.router)
