@@ -49,6 +49,11 @@ def predict(preprocessed: Dict[str, Any]) -> Dict[str, Any]:
     )[0]
     panoptic_map = result["segmentation"]  # (H, W) integer segment IDs
 
+    segments_info = []
+    for res in result["segments_info"]:
+        res["label_name"] = _MODEL.config.id2label[res["label_id"]]
+        segments_info.append(res)
+
     map_np = panoptic_map.cpu().numpy()
     map_i32 = map_np.astype(np.int32)
     pil_mask = Image.fromarray(map_i32, mode="I")
@@ -59,5 +64,6 @@ def predict(preprocessed: Dict[str, Any]) -> Dict[str, Any]:
 
     return {
         "mask": mask_b64,
+        "segments_info": segments_info,
         "model_version": MODEL_VERSION,
     }
