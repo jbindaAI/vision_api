@@ -11,17 +11,15 @@ from prometheus_client import make_asgi_app
 from app.config import SERVICE_NAME
 from app.routes import health, predict
 from common.structured_logging import configure_logging
-from common.tracing import instrument_fastapi, setup_tracing
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Configure logging, tracing, and startup; no cleanup on shutdown.
+    """Configure logging at startup; no cleanup on shutdown.
 
     Stateless orchestrator requires no teardown.
     """
     configure_logging(service_name=SERVICE_NAME)
-    setup_tracing(service_name=SERVICE_NAME)
     yield
 
 
@@ -30,8 +28,6 @@ app = FastAPI(
     description="API gateway for classification, detection and segmentation",
     lifespan=lifespan,
 )
-
-instrument_fastapi(app)
 
 metrics_app = make_asgi_app()
 app.mount("/metrics", metrics_app)

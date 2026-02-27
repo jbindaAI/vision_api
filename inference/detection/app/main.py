@@ -8,20 +8,17 @@ from app.config import SERVICE_NAME
 from app.model import load_model
 from app.routes import health, predict
 from common.structured_logging import configure_logging
-from common.tracing import instrument_fastapi, setup_tracing
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Configure logging, tracing, and load model at startup."""
+    """Configure logging and load model at startup."""
     configure_logging(service_name=SERVICE_NAME)
-    setup_tracing(service_name=SERVICE_NAME)
     load_model()
     yield
 
 
 app = FastAPI(title="Detection Inference", lifespan=lifespan)
-instrument_fastapi(app)
 metrics_app = make_asgi_app()
 app.mount("/metrics", metrics_app)
 
