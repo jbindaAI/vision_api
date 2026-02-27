@@ -12,7 +12,7 @@ def to_response(raw: dict) -> SegmentationResponse:
     SEGMENT_COUNT.labels(service=SERVICE_NAME).observe(len(segments))
     for seg in segments:
         PREDICTED_LABEL_COUNT.labels(service=SERVICE_NAME, label=seg["label_name"]).inc()
-        PREDICTION_CONFIDENCE.labels(service=SERVICE_NAME).observe(seg["confidence"])
+        PREDICTION_CONFIDENCE.labels(service=SERVICE_NAME).observe(seg["score"])
     
     return SegmentationResponse(
         mask=raw["mask"],
