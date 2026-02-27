@@ -2,6 +2,9 @@
 
 import os
 
+# Directory to store a model weights
+os.environ.setdefault("TORCH_HOME", os.path.expanduser("~/.cache/torch"))
+
 # Name of the Classification service
 SERVICE_NAME = os.environ.get("SERVICE_NAME", "classification-service")
 

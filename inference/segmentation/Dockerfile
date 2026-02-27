@@ -16,6 +16,7 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 COPY common /app/common
 COPY inference/segmentation/app /app/inference/segmentation/app
 ENV PYTHONPATH=/app/inference/segmentation:/app
+RUN mkdir -p /home/appuser/.cache/huggingface && chown -R appuser:appuser /home/appuser/.cache
 USER appuser
 WORKDIR /app/inference/segmentation
 EXPOSE 8000

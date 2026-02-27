@@ -16,6 +16,7 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 COPY common /app/common
 COPY inference/classification/app /app/inference/classification/app
 ENV PYTHONPATH=/app/inference/classification:/app
+RUN mkdir -p /home/appuser/.cache/torch && chown -R appuser:appuser /home/appuser/.cache
 USER appuser
 WORKDIR /app/inference/classification
 EXPOSE 8000

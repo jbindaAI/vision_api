@@ -19,6 +19,7 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 COPY common /app/common
 COPY inference/detection/app /app/inference/detection/app
 ENV PYTHONPATH=/app/inference/detection:/app
+RUN mkdir -p /home/appuser/.ultralytics/weights && chown -R appuser:appuser /home/appuser/.ultralytics
 USER appuser
 WORKDIR /app/inference/detection
 EXPOSE 8000

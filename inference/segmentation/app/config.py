@@ -2,6 +2,8 @@
 
 import os
 
+os.environ.setdefault("HF_HOME", os.path.expanduser("~/.cache/huggingface"))
+
 # Name of the Segmentation service
 SERVICE_NAME = os.environ.get("SERVICE_NAME", "segmentation-service")
 
