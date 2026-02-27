@@ -40,7 +40,7 @@ Services: Orchestrator (8000), Classification (8001), Detection (8002), Segmenta
 - `GET /health` – Health check
 - `GET /metrics` – Prometheus metrics (internal only)
 
-Request: `multipart/form-data` with `file` (image) and optional `model_version`.
+Request: `multipart/form-data` with `file` (image).
 
 ## License
 

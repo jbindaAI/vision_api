@@ -5,7 +5,7 @@ from typing import Any
 import torch
 from ultralytics import YOLO
 
-from app.config import CONF_THRESH, MODEL_PATH, MODEL_VERSION
+from app.config import CONF_THRESH, MODEL_PATH
 
 
 _MODEL: Any = None
@@ -38,7 +38,7 @@ def get_model() -> YOLO:
 
 
 def predict(preprocessed: Any) -> dict[str, Any]:
-    """Run YOLO inference and return detected boxes and model version.
+    """Run YOLO inference and return detected boxes.
 
     Args:
         preprocessed (Any): A dictionary containing the preprocessed input data.
@@ -53,7 +53,6 @@ def predict(preprocessed: Any) -> dict[str, Any]:
                 - "y2": int, bottom-right y-coordinate of the bounding box
                 - "label": str, predicted class label
                 - "confidence": float, confidence score for the detection
-            - "model_version": str, version of the model used for inference
     """
     image = preprocessed["image"]
     results = _MODEL(image, conf=CONF_THRESH, verbose=False, device=_DEVICE)
@@ -76,5 +75,4 @@ def predict(preprocessed: Any) -> dict[str, Any]:
                 })
     return {
         "boxes": boxes_list,
-        "model_version": MODEL_VERSION,
     }

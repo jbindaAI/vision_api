@@ -6,7 +6,7 @@ import uuid
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 
 from app.config import (
     ALLOWED_CONTENT_TYPES,
@@ -80,7 +80,6 @@ async def _validate_request(file: UploadFile, request_id: str) -> tuple[str, byt
 async def _forward_predict(
     task: str,
     file: UploadFile,
-    model_version: str | None,
     request_id: str,
 ) -> dict:
     """Validate image and POST to the inference service.
@@ -88,7 +87,6 @@ async def _forward_predict(
     Args:
         task: Inference task ("classification", "detection", "segmentation").
         file: Uploaded image file.
-        model_version: Optional model version hint (passed to service).
         request_id: Request ID for error responses.
 
     Returns:
@@ -101,6 +99,7 @@ async def _forward_predict(
     path = f"/predict/{task}"
     method = "POST"
     start = time.perf_counter()
+    service = "orchestrator"
     try:
         filename, content, content_type = await _validate_request(file, request_id)
         files = {"file": (filename, content, content_type)}
@@ -112,29 +111,29 @@ async def _forward_predict(
             response.raise_for_status()
             result = response.json()
         elapsed = time.perf_counter() - start
-        REQUEST_LATENCY_SECONDS.labels(method=method, path=path).observe(elapsed)
-        REQUEST_COUNT.labels(method=method, path=path, status="200").inc()
+        REQUEST_LATENCY_SECONDS.labels(method=method, path=path, service=service).observe(elapsed)
+        REQUEST_COUNT.labels(method=method, path=path, status="200", service=service).inc()
         return result
     except HTTPException as e:
         elapsed = time.perf_counter() - start
-        REQUEST_LATENCY_SECONDS.labels(method=method, path=path).observe(elapsed)
-        REQUEST_COUNT.labels(method=method, path=path, status=str(e.status_code)).inc()
-        ERROR_COUNT.labels(method=method, path=path, error_type=_error_code(e.detail)).inc()
+        REQUEST_LATENCY_SECONDS.labels(method=method, path=path, service=service).observe(elapsed)
+        REQUEST_COUNT.labels(method=method, path=path, status=str(e.status_code), service=service).inc()
+        ERROR_COUNT.labels(method=method, path=path, error_type=_error_code(e.detail), service=service).inc()
         raise
     except httpx.TimeoutException:
         elapsed = time.perf_counter() - start
-        REQUEST_LATENCY_SECONDS.labels(method=method, path=path).observe(elapsed)
-        REQUEST_COUNT.labels(method=method, path=path, status="504").inc()
-        ERROR_COUNT.labels(method=method, path=path, error_type="MODEL_TIMEOUT").inc()
+        REQUEST_LATENCY_SECONDS.labels(method=method, path=path, service=service).observe(elapsed)
+        REQUEST_COUNT.labels(method=method, path=path, status="504", service=service).inc()
+        ERROR_COUNT.labels(method=method, path=path, error_type="MODEL_TIMEOUT", service=service).inc()
         raise HTTPException(
             status_code=504,
             detail={"error": {"code": "MODEL_TIMEOUT", "message": f"{task.capitalize()} service timeout", "request_id": request_id}},
         )
     except Exception:
         elapsed = time.perf_counter() - start
-        REQUEST_LATENCY_SECONDS.labels(method=method, path=path).observe(elapsed)
-        REQUEST_COUNT.labels(method=method, path=path, status="500").inc()
-        ERROR_COUNT.labels(method=method, path=path, error_type="INTERNAL_ERROR").inc()
+        REQUEST_LATENCY_SECONDS.labels(method=method, path=path, service=service).observe(elapsed)
+        REQUEST_COUNT.labels(method=method, path=path, status="500", service=service).inc()
+        ERROR_COUNT.labels(method=method, path=path, error_type="INTERNAL_ERROR", service=service).inc()
         logger.exception("%s inference failed", task.capitalize())
         raise HTTPException(
             status_code=500,
@@ -146,66 +145,60 @@ async def _forward_predict(
 async def predict_classification(
     request: Request,
     file: UploadFile = File(...),
-    model_version: str | None = Form(None),
 ) -> dict:
     """Run image classification via the classification inference service.
 
     Args:
         request: The current request (for request_id).
         file: Image file (multipart/form-data). Allowed: JPEG, PNG, WebP.
-        model_version: Optional model version hint.
 
     Returns:
-        {"label": str, "confidence": float, "model_version": str}
+        {"label": str, "confidence": float}
 
     Raises:
         HTTPException: 400 on validation error, 504 on timeout, 500 on internal error.
     """
     request_id = _get_request_id(request)
-    return await _forward_predict("classification", file, model_version, request_id)
+    return await _forward_predict("classification", file, request_id)
 
 
 @router.post("/detection")
 async def predict_detection(
     request: Request,
     file: UploadFile = File(...),
-    model_version: str | None = Form(None),
 ) -> dict:
     """Run object detection via the detection inference service.
 
     Args:
         request: The current request (for request_id).
         file: Image file (multipart/form-data). Allowed: JPEG, PNG, WebP.
-        model_version: Optional model version hint.
 
     Returns:
-        {"boxes": [...], "model_version": str} with boxes having x1, y1, x2, y2, label, confidence.
+        {"boxes": [...]} with boxes having x1, y1, x2, y2, label, confidence.
 
     Raises:
         HTTPException: 400 on validation error, 504 on timeout, 500 on internal error.
     """
     request_id = _get_request_id(request)
-    return await _forward_predict("detection", file, model_version, request_id)
+    return await _forward_predict("detection", file, request_id)
 
 
 @router.post("/segmentation")
 async def predict_segmentation(
     request: Request,
     file: UploadFile = File(...),
-    model_version: str | None = Form(None),
 ) -> dict:
     """Run semantic segmentation via the segmentation inference service.
 
     Args:
         request: The current request (for request_id).
         file: Image file (multipart/form-data). Allowed: JPEG, PNG, WebP.
-        model_version: Optional model version hint.
 
     Returns:
-        {"mask": str (base64), "model_version": str}
+        {"mask": str (base64)}
 
     Raises:
         HTTPException: 400 on validation error, 504 on timeout, 500 on internal error.
     """
     request_id = _get_request_id(request)
-    return await _forward_predict("segmentation", file, model_version, request_id)
+    return await _forward_predict("segmentation", file, request_id)

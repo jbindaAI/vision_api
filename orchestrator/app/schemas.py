@@ -8,7 +8,6 @@ class ClassificationResponse(BaseModel):
 
     label: str
     confidence: float
-    model_version: str
 
 
 class BoundingBox(BaseModel):
@@ -26,11 +25,9 @@ class DetectionResponse(BaseModel):
     """Response schema for object detection predictions."""
 
     boxes: list[BoundingBox]
-    model_version: str
 
 
 class SegmentationResponse(BaseModel):
     """Response schema for image segmentation predictions."""
 
     mask: str  # base64-encoded
-    model_version: str

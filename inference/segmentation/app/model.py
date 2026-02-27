@@ -9,7 +9,7 @@ import torch
 from PIL import Image
 from transformers import AutoImageProcessor, Mask2FormerForUniversalSegmentation
 
-from app.config import MODEL_ID, MODEL_VERSION
+from app.config import MODEL_ID
 
 _MODEL: Any = None
 _PROCESSOR: Any = None
@@ -65,5 +65,4 @@ def predict(preprocessed: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "mask": mask_b64,
         "segments_info": segments_info,
-        "model_version": MODEL_VERSION,
     }

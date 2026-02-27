@@ -1,9 +1,13 @@
 """Image preprocessing for detection (YOLO)."""
 
-from typing import Dict
 from io import BytesIO
+from typing import Dict
 
 from PIL import Image
+
+from common.input_monitoring import record_image_stats
+
+SERVICE_NAME = "detection"
 
 
 def preprocess(image_bytes: bytes) -> Dict[str, Image.Image]:
@@ -19,4 +23,5 @@ def preprocess(image_bytes: bytes) -> Dict[str, Image.Image]:
         YOLO models handle their own resizing and normalization internally.
     """
     image = Image.open(BytesIO(image_bytes)).convert("RGB")
+    record_image_stats(image, SERVICE_NAME)
     return {"image": image}

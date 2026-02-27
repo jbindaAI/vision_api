@@ -5,8 +5,6 @@ from typing import Any, Dict
 import torch
 from torchvision.models import ResNet50_Weights, resnet50
 
-from app.config import MODEL_VERSION
-
 _MODEL: Any = None
 _WEIGHTS: Any = None
 _DEVICE: torch.device
@@ -46,8 +44,7 @@ def predict(preprocessed: Dict[str, torch.Tensor]) -> Dict[str, Any]:
 
     Runs a forward pass using the loaded ResNet50 model on the provided preprocessed
     image tensor, computes the softmax probabilities, and determines the top predicted 
-    label and its associated confidence score. Also attaches the current model version
-    to the response.
+    label and its associated confidence score.
 
     Args:
         preprocessed (Dict[str, torch.Tensor]): Dictionary containing the preprocessed 
@@ -57,7 +54,6 @@ def predict(preprocessed: Dict[str, torch.Tensor]) -> Dict[str, Any]:
         Dict[str, Any]: A dictionary with the following keys:
             - "label" (str): The predicted class label.
             - "confidence" (float): The probability/confidence for the predicted label.
-            - "model_version" (str): The version of the model used for prediction.
     """
     tensor = preprocessed["tensor"].to(_DEVICE)
     with torch.no_grad():
@@ -69,5 +65,4 @@ def predict(preprocessed: Dict[str, torch.Tensor]) -> Dict[str, Any]:
     return {
         "label": label,
         "confidence": confidence,
-        "model_version": MODEL_VERSION,
     }

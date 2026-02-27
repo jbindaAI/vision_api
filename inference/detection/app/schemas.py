@@ -23,11 +23,9 @@ class BoundingBox(BaseModel):
 
 
 class DetectionResponse(BaseModel):
-    """Detection output containing all bounding boxes and model version.
+    """Detection output containing all bounding boxes.
 
     Attributes:
         boxes (list[BoundingBox]): List of detected bounding boxes.
-        model_version (str): Version of the detection model used.
     """
     boxes: list[BoundingBox]
-    model_version: str

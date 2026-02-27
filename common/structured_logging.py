@@ -27,7 +27,7 @@ class StructuredJsonFormatter(logging.Formatter):
 
         Returns:
             JSON string with timestamp, level, message, service_name, and optional
-            request_id, model_version, latency_ms, status_code.
+            request_id, latency_ms, status_code.
         """
         log_dict: dict[str, Any] = {
             "timestamp": self.formatTime(record),
@@ -37,8 +37,6 @@ class StructuredJsonFormatter(logging.Formatter):
         }
         if hasattr(record, "request_id") and record.request_id:
             log_dict["request_id"] = record.request_id
-        if hasattr(record, "model_version") and record.model_version:
-            log_dict["model_version"] = record.model_version
         if hasattr(record, "latency_ms") and record.latency_ms is not None:
             log_dict["latency_ms"] = record.latency_ms
         if hasattr(record, "status_code") and record.status_code is not None:
@@ -50,8 +48,7 @@ class StructuredJsonFormatter(logging.Formatter):
                 "levelname", "levelno", "lineno", "module", "msecs",
                 "pathname", "process", "processName", "relativeCreated",
                 "stack_info", "exc_info", "exc_text", "thread", "threadName",
-                "message", "taskName", "request_id", "model_version",
-                "latency_ms", "status_code",
+                "message", "taskName", "request_id", "latency_ms", "status_code",
             ) and value is not None:
                 log_dict[key] = value
         return json.dumps(log_dict)

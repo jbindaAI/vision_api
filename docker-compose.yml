@@ -7,12 +7,9 @@ services:
       dockerfile: inference/classification/Dockerfile
     environment:
       SERVICE_NAME: classification-service
-      MODEL_VERSION: v1.0.0
       TORCH_HOME: /home/appuser/.cache/torch
     volumes:
       - torch-cache:/home/appuser/.cache/torch
-    ports:
-      - "8001:8000"
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
       interval: 5s
@@ -26,12 +23,9 @@ services:
       dockerfile: inference/detection/Dockerfile
     environment:
       SERVICE_NAME: detection-service
-      MODEL_VERSION: v1.0.0
       MODEL_PATH: /home/appuser/.ultralytics/weights/yolo26n.pt
     volumes:
       - yolo-weights:/home/appuser/.ultralytics/weights
-    ports:
-      - "8002:8000"
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
       interval: 5s
@@ -45,12 +39,9 @@ services:
       dockerfile: inference/segmentation/Dockerfile
     environment:
       SERVICE_NAME: segmentation-service
-      MODEL_VERSION: v1.0.0
       HF_HOME: /home/appuser/.cache/huggingface
     volumes:
       - hf-cache:/home/appuser/.cache/huggingface
-    ports:
-      - "8003:8000"
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
       interval: 5s
