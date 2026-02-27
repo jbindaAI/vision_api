@@ -8,5 +8,4 @@ opentelemetry-sdk
 opentelemetry-instrumentation-fastapi
 opentelemetry-exporter-otlp-proto-http
 Pillow
-opencv-python-headless
 ultralytics

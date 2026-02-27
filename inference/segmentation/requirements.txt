@@ -9,4 +9,5 @@ opentelemetry-instrumentation-fastapi
 opentelemetry-exporter-otlp-proto-http
 Pillow
 torch
+scipy
 transformers
