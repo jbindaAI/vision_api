@@ -56,7 +56,7 @@ def predict(preprocessed: Dict[str, torch.Tensor]) -> Dict[str, Any]:
             - "confidence" (float): The probability/confidence for the predicted label.
     """
     tensor = preprocessed["tensor"].to(_DEVICE)
-    with torch.no_grad():
+    with torch.inference_mode():
         logits = _MODEL(tensor)
     probs = torch.softmax(logits, dim=1).squeeze(0)
     idx = int(torch.argmax(probs).item())

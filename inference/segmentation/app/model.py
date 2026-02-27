@@ -41,7 +41,7 @@ def predict(preprocessed: Dict[str, Any]) -> Dict[str, Any]:
 
     inputs = _PROCESSOR(images=image, return_tensors="pt")
     inputs_device = {k: v.to(_DEVICE) for k, v in inputs.items()}
-    with torch.no_grad():
+    with torch.inference_mode():
         outputs = _MODEL(**inputs_device)
 
     result = _PROCESSOR.post_process_panoptic_segmentation(
