@@ -1,6 +1,18 @@
 # Local Docker stack. Services use Compose DNS.
 # Build from repo root: docker compose up --build
 services:
+  traefik:
+    image: traefik:latest
+    ports:
+      - "80:80"
+      - "8080:8080"
+    volumes:
+      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      orchestrator:
+        condition: service_healthy
+
   classification-service:
     build:
       context: .
@@ -60,8 +72,11 @@ services:
       SEGMENTATION_SERVICE_URL: http://segmentation-service:8000
       INFERENCE_TIMEOUT: "8"
       MAX_UPLOAD_BYTES: "10485760"
-    ports:
-      - "8000:8000"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.orchestrator.rule=PathPrefix(`/predict`)"
+      - "traefik.http.routers.orchestrator.entrypoints=web"
+      - "traefik.http.services.orchestrator.loadbalancer.server.port=8000"
     depends_on:
       classification-service:
         condition: service_healthy
