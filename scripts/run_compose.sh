@@ -44,7 +44,6 @@ for port in 80 8080 9090 3000; do
 done
 
 echo "API Gateway (Traefik): http://127.0.0.1"
-echo "Predict Endpoint: http://127.0.0.1/predict"
 echo "Traefik Dashboard: http://127.0.0.1:8080"
 echo "Prometheus: http://127.0.0.1:9090"
 echo "Grafana: http://127.0.0.1:3000 (admin/admin)"

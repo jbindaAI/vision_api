@@ -1,62 +1,73 @@
-"""Segmentation model with Mask2Former (Hugging Face)."""
+"""Segmentation model with YOLO (Ultralytics)."""
 
 import base64
 import io
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 import numpy as np
-import torch
 from PIL import Image
-from transformers import AutoImageProcessor, Mask2FormerForUniversalSegmentation
+from ultralytics import YOLO
 
-from app.config import MODEL_ID
+from app.config import MODEL_PATH
 
-_MODEL: Any = None
-_PROCESSOR: Any = None
-_DEVICE: torch.device
+_MODEL: YOLO | None = None
 
 
 def load_model() -> None:
-    """Load the Mask2Former model and processor, set to eval mode on proper device."""
-    global _MODEL, _PROCESSOR, _DEVICE
-    _DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    _PROCESSOR = AutoImageProcessor.from_pretrained(MODEL_ID)
-    _MODEL = Mask2FormerForUniversalSegmentation.from_pretrained(MODEL_ID)
-    _MODEL = _MODEL.to(_DEVICE).eval()
+    """Load the YOLO segmentation model."""
+    global _MODEL
+    _MODEL = YOLO(MODEL_PATH)
 
 
-def get_model() -> Mask2FormerForUniversalSegmentation:
-    """Get the global Mask2Former model instance."""
+def get_model() -> YOLO:
+    """Get the global YOLO model instance."""
     return _MODEL
 
 
 def predict(preprocessed: Dict[str, Any]) -> Dict[str, Any]:
-    """Run Mask2Former panoptic segmentation inference.
+    """Run YOLO instance segmentation inference.
 
     Preprocessed must contain "image" (PIL Image) and "orig_size" (H, W).
-    Uses the processor loaded in this module for encoding and post-processing.
+    Returns a combined mask where each pixel value is a segment ID,
+    plus segments_info with details about each detected instance.
     """
     image = preprocessed["image"]
     orig_size = preprocessed["orig_size"]  # (H, W)
 
-    inputs = _PROCESSOR(images=image, return_tensors="pt")
-    inputs_device = {k: v.to(_DEVICE) for k, v in inputs.items()}
-    with torch.inference_mode():
-        outputs = _MODEL(**inputs_device)
+    results = _MODEL(image, verbose=False)
+    result = results[0]
 
-    result = _PROCESSOR.post_process_panoptic_segmentation(
-        outputs, target_sizes=[orig_size]
-    )[0]
-    panoptic_map = result["segmentation"]  # (H, W) integer segment IDs
+    h, w = orig_size
+    combined_mask = np.zeros((h, w), dtype=np.int32)
+    segments_info: List[Dict[str, Any]] = []
 
-    segments_info = []
-    for res in result["segments_info"]:
-        res["label_name"] = _MODEL.config.id2label[res["label_id"]]
-        segments_info.append(res)
+    if result.masks is not None and len(result.masks) > 0:
+        masks_data = result.masks.data.cpu().numpy()
+        boxes = result.boxes
 
-    map_np = panoptic_map.cpu().numpy()
-    map_i32 = map_np.astype(np.int32)
-    pil_mask = Image.fromarray(map_i32, mode="I")
+        for idx, (mask, box) in enumerate(zip(masks_data, boxes)):
+            segment_id = idx + 1
+
+            mask_resized = np.array(
+                Image.fromarray(mask.astype(np.uint8) * 255).resize((w, h), Image.NEAREST)
+            )
+            binary_mask = mask_resized > 127
+
+            combined_mask[binary_mask] = segment_id
+
+            class_id = int(box.cls.item())
+            confidence = float(box.conf.item())
+            bbox = box.xyxy[0].cpu().tolist()
+
+            segments_info.append({
+                "id": segment_id,
+                "label_id": class_id,
+                "label_name": result.names[class_id],
+                "score": confidence,
+                "bbox": bbox,
+            })
+
+    pil_mask = Image.fromarray(combined_mask, mode="I")
 
     buf = io.BytesIO()
     pil_mask.save(buf, format="PNG")

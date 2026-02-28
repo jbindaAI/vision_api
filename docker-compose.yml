@@ -51,9 +51,9 @@ services:
       dockerfile: inference/segmentation/Dockerfile
     environment:
       SERVICE_NAME: segmentation-service
-      HF_HOME: /home/appuser/.cache/huggingface
+      MODEL_PATH: /home/appuser/.ultralytics/weights/yolo26n-seg.pt
     volumes:
-      - hf-cache:/home/appuser/.cache/huggingface
+      - yolo-weights:/home/appuser/.ultralytics/weights
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
       interval: 5s
@@ -70,7 +70,7 @@ services:
       CLASSIFICATION_SERVICE_URL: http://classification-service:8000
       DETECTION_SERVICE_URL: http://detection-service:8000
       SEGMENTATION_SERVICE_URL: http://segmentation-service:8000
-      INFERENCE_TIMEOUT: "8"
+      INFERENCE_TIMEOUT: "15"
       MAX_UPLOAD_BYTES: "10485760"
     labels:
       - "traefik.enable=true"
@@ -125,4 +125,3 @@ volumes:
   grafana_data:
   torch-cache:
   yolo-weights:
-  hf-cache:

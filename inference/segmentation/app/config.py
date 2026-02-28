@@ -2,15 +2,14 @@
 
 import os
 
-os.environ.setdefault("HF_HOME", os.path.expanduser("~/.cache/huggingface"))
+# Directory to store ultralytics configs
+os.environ.setdefault("YOLO_CONFIG_DIR", os.path.expanduser("~/.ultralytics"))
 
 # Name of the Segmentation service
 SERVICE_NAME = os.environ.get("SERVICE_NAME", "segmentation-service")
 
-# Hugging Face model ID for Mask2Former
-MODEL_ID = os.environ.get(
-    "MODEL_ID", "facebook/mask2former-swin-base-coco-panoptic"
-)
+# YOLO model path (will auto-download if not present)
+MODEL_PATH = os.environ.get("MODEL_PATH", os.path.expanduser("~/.ultralytics/weights/yolo26n-seg.pt"))
 
 # Allowed image content types
 ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/webp"}

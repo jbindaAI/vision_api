@@ -121,7 +121,7 @@ MODES: dict[ModeType, ModeConfig] = {
     "quick": ModeConfig(
         name="QUICK",
         workers=2,
-        delay=5,
+        delay=0.1,
         total_requests=30,
         description="Light load - baseline performance check",
         color="green",
