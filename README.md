@@ -657,4 +657,4 @@ vision_api/
 
 ## License
 
-Internal use.
+MIT
