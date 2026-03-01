@@ -22,7 +22,7 @@ SEGMENTATION_SERVICE_URL = os.environ.get(
 )
 
 # Timeout for each inference request (seconds)
-INFERENCE_TIMEOUT = float(os.environ.get("INFERENCE_TIMEOUT", "30.0"))
+INFERENCE_TIMEOUT = float(os.environ.get("INFERENCE_TIMEOUT", "15.0"))
 
 # Max upload size (bytes), default 10MB
 MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_BYTES", "10_485_760"))
