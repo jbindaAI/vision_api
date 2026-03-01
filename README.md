@@ -1,7 +1,7 @@
 # ML Vision API
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/jbindaAI/vision_api/main/assets/logo_transparent.png" alt="vit_zoo logo" width="220" />
+  <img src="https://raw.githubusercontent.com/jbindaAI/vision_api/main/assets/logo_white.png" alt="logo" width="400" />
 </p>
 
 A scaffold project of microservices paltform for image-based machine learning inference, enabling easier setup for production ready ML deployment. The platform consists of API Gateway, Orchestrator, Inference Services and prometheus + grafana observability layer.
